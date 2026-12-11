@@ -12,6 +12,7 @@ import {
 
 import { KpiGrid } from "./components/KpiGrid";
 import { Charts } from "./components/Charts";
+import { EventLeadOverview } from "./components/EventLeadOverview";
 import { RecentLeads } from "./components/RecentLeads";
 import { UserActivityTable } from "./components/UserActivityTable";
 
@@ -22,36 +23,30 @@ function currentYearMonth(): string {
 
 export default function AdminPage() {
   const [selectedMonth, setSelectedMonth] = useState(currentYearMonth);
-  const [overview, setOverview] = useState<DashboardPayload | null>(null);
-  const [activity, setActivity] = useState<UserActivityRow[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [result, setResult] = useState<(
+    | { overview: DashboardPayload; activity: UserActivityRow[] }
+    | { error: string }
+  ) & { month: string } | null>(null);
+  const month = result?.month === selectedMonth ? result : null;
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
     Promise.all([
       api.dashboards.overview(selectedMonth),
       api.dashboards.userActivity(selectedMonth),
     ])
-      .then(([ov, ac]) => {
-        if (cancelled) return;
-        setOverview(ov);
-        setActivity(ac);
+      .then(([overview, activity]) => {
+        if (!cancelled) setResult({ month: selectedMonth, overview, activity });
       })
       .catch((e: unknown) => {
         if (cancelled) return;
+        let error = "Couldn't load dashboard data.";
         if (axios.isAxiosError(e) && !e.response) {
-          setError("Can't reach the server. Is the backend running?");
+          error = "Can't reach the server. Is the backend running?";
         } else if (axios.isAxiosError(e) && e.response?.status === 403) {
-          setError("Admin only. You shouldn't be seeing this — check your role.");
-        } else {
-          setError("Couldn't load dashboard data.");
+          error = "An admin account is required to view this dashboard.";
         }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        setResult({ month: selectedMonth, error });
       });
     return () => {
       cancelled = true;
@@ -60,47 +55,46 @@ export default function AdminPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-3xl text-ink-900">Admin dashboard</h1>
-          <p className="text-sm text-slate-600">
-            All data is scoped to the selected month.
-          </p>
+      <h1 className="text-3xl text-ink-900">Admin dashboard</h1>
+      <EventLeadOverview />
+      <section aria-labelledby="monthly-overview-title" className="space-y-6">
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <h2 id="monthly-overview-title" className="font-heading text-xl text-ink-900">Monthly overview</h2>
+          <div className="flex items-center gap-2">
+            <label htmlFor="month-picker" className="text-sm text-slate-600 whitespace-nowrap">
+              Viewing month
+            </label>
+            <input
+              id="month-picker"
+              type="month"
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              className="text-sm border border-slate-200 rounded-lg px-3 py-1.5 text-ink-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+            />
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <label htmlFor="month-picker" className="text-sm text-slate-600 whitespace-nowrap">
-            Viewing month:
-          </label>
-          <input
-            id="month-picker"
-            type="month"
-            value={selectedMonth}
-            onChange={(e) => setSelectedMonth(e.target.value)}
-            className="text-sm border border-slate-200 rounded-lg px-3 py-1.5 text-ink-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-          />
-        </div>
-      </div>
 
-      {error ? (
-        <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-6 text-sm">
-          {error}
-        </div>
-      ) : loading || !overview || !activity ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-12 flex items-center justify-center">
-          <Spinner size="lg" label="Loading dashboard…" />
-        </div>
-      ) : (
-        <>
-          <KpiGrid kpis={overview.kpis} />
-          <Charts data={overview} />
-          <RecentLeads leads={overview.recent_leads} monthLabel={overview.kpis.month_label} />
-          <UserActivityTable
-            rows={activity}
-            monthLabel={overview.kpis.month_label}
-            isCurrentMonth={selectedMonth === currentYearMonth()}
-          />
-        </>
-      )}
+        {!month ? (
+          <div className="bg-white border border-slate-200 rounded-xl p-12 flex items-center justify-center">
+            <Spinner size="lg" label="Loading dashboard…" />
+          </div>
+        ) : "error" in month ? (
+          <div role="alert" className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-6 text-sm">
+            {month.error}
+          </div>
+        ) : (
+          <>
+            <KpiGrid kpis={month.overview.kpis} />
+            <Charts data={month.overview} />
+            <RecentLeads leads={month.overview.recent_leads} monthLabel={month.overview.kpis.month_label} />
+            <UserActivityTable
+              rows={month.activity}
+              monthLabel={month.overview.kpis.month_label}
+              isCurrentMonth={selectedMonth === currentYearMonth()}
+            />
+          </>
+        )}
+      </section>
     </div>
   );
 }

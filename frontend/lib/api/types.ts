@@ -457,6 +457,41 @@ export interface DashboardPayload {
   recent_leads: DashboardRecentLead[];
 }
 
+export type EventLeadAssignmentFilter = "all" | "assigned" | "unassigned";
+
+export interface EventLeadMember {
+  id: number;
+  name: string;
+  username: string;
+}
+
+export type EventLeadRow = Pick<
+  LeadListItem,
+  | "id"
+  | "full_name"
+  | "phone"
+  | "company"
+  | "designation"
+  | "source"
+  | "status"
+  | "sub_pipeline_name"
+  | "package_tier_name"
+  | "assigned_to"
+  | "assigned_to_username"
+  | "next_followup_at"
+  | "created_at"
+> & { email: string };
+
+export interface EventLeadPage {
+  total: number;
+  assigned: number;
+  unassigned: number;
+  workload: (EventLeadMember & { count: number })[];
+  assignees: EventLeadMember[];
+  count: number;
+  results: EventLeadRow[];
+}
+
 export interface UserActivityRow {
   user_id: number;
   username: string;

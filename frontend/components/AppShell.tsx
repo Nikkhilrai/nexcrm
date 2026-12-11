@@ -52,7 +52,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
       <header className="sticky top-0 z-40 bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-2 sm:gap-6">
           {/* Brand */}
           <Link href="/leads" className="flex items-center shrink-0">
             <Image
@@ -60,21 +60,23 @@ export function AppShell({ children }: { children: ReactNode }) {
               alt="LexTalk World"
               width={140}
               height={40}
+              className="h-auto w-24 sm:w-[140px]"
               priority
             />
           </Link>
 
           {/* Nav */}
-          <nav className="flex items-center gap-1 flex-1">
+          <nav className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
             {visibleItems.map((item) => {
               const isActive = activeHref === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-label={item.label}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors",
+                    "inline-flex shrink-0 items-center gap-2 px-2 sm:px-3 py-1.5 rounded-md text-sm font-medium transition-colors",
                     isActive
                       ? "bg-brand-50 text-brand-700"
                       : "text-slate-600 hover:text-slate-900 hover:bg-slate-100",
