@@ -17,7 +17,7 @@ import {
 import { cn } from "@/lib/cn";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 25;
 const LEAD_DATE = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
 const FOLLOWUP_DATE = new Intl.DateTimeFormat("en-IN", {
   dateStyle: "medium",
@@ -63,7 +63,7 @@ export function EventLeadOverview() {
   }, [retry]);
 
   return (
-    <section aria-labelledby="event-leads-title">
+    <section id="event-leads" aria-labelledby="event-leads-title" className="scroll-mt-20">
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -238,6 +238,19 @@ function EventLeadTable({ eventId }: { eventId: number }) {
         </p>
       ) : (
         <>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+            <p>{offset + 1}–{offset + payload.results.length} of {payload.count.toLocaleString("en-IN")} leads</p>
+            {payload.count > PAGE_SIZE && (
+              <div className="flex gap-2">
+                <Button size="sm" variant="secondary" disabled={offset === 0 || !!savingId} onClick={() => setOffset(offset - PAGE_SIZE)}>
+                  Previous
+                </Button>
+                <Button size="sm" variant="secondary" disabled={offset + PAGE_SIZE >= payload.count || !!savingId} onClick={() => setOffset(offset + PAGE_SIZE)}>
+                  Next
+                </Button>
+              </div>
+            )}
+          </div>
           <div className="overflow-x-auto rounded-lg border border-slate-200">
             <table aria-label="Event leads" className="block w-full text-left text-sm md:table md:min-w-[46rem]">
               <thead className="hidden bg-slate-50 text-xs text-slate-600 md:table-header-group">
@@ -261,19 +274,6 @@ function EventLeadTable({ eventId }: { eventId: number }) {
                 ))}
               </tbody>
             </table>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-            <p>{offset + 1}–{offset + payload.results.length} of {payload.count.toLocaleString("en-IN")} leads</p>
-            {payload.count > PAGE_SIZE && (
-              <div className="flex gap-2">
-                <Button size="sm" variant="secondary" disabled={offset === 0 || !!savingId} onClick={() => setOffset(offset - PAGE_SIZE)}>
-                  Previous
-                </Button>
-                <Button size="sm" variant="secondary" disabled={offset + PAGE_SIZE >= payload.count || !!savingId} onClick={() => setOffset(offset + PAGE_SIZE)}>
-                  Next
-                </Button>
-              </div>
-            )}
           </div>
         </>
       )}
