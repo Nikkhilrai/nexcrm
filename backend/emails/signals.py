@@ -22,6 +22,8 @@ def auto_queue_email_on_status_change(
     """
     if not created:
         return
+    if not instance.from_status and getattr(instance.lead, "_suppress_initial_email", False):
+        return
 
     rules = (
         EmailRule.objects

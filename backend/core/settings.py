@@ -171,6 +171,12 @@ CORS_ALLOWED_ORIGINS = config(
 )
 CORS_ALLOW_CREDENTIALS = True
 
+# ─── Website lead sync ──────────────────────────────────────
+WEBSITE_LEADS_FEED_URL = config("WEBSITE_LEADS_FEED_URL", default="")
+WEBSITE_LEADS_FEED_TOKEN = config("WEBSITE_LEADS_FEED_TOKEN", default="")
+WEBSITE_LEADS_SYNC_FROM = config("WEBSITE_LEADS_SYNC_FROM", default="")
+WEBSITE_LEADS_INTAKE_PIPELINE_ID = config("WEBSITE_LEADS_INTAKE_PIPELINE_ID", default="")
+
 # ─── Email / SMTP + IMAP (Zoho, per-SDR) ────────────────────
 # Per-SDR credentials live in UserEmailCredential (DB).
 # These settings define the Zoho server config used for all SDRs.

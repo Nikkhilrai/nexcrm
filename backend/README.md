@@ -122,6 +122,35 @@ GET    /api/admin/user-activity/
 
 Cursor pagination on `/api/leads/`, page size 25, ordered by `-created_at`.
 
+## LexTalk World website lead sync
+
+The CRM pulls saved website submissions from the LexTalk World website. The website's CRM feed covers registration interest, agenda and show-guide downloads, contact and sponsorship inquiries, speaker applications, award nominations and eligibility requests, delegate registrations and consent forms, seat reservations, awardee checkout leads, chatbot leads, and Counsel Exchange requests.
+
+In CRM **Admin → Pipelines**, make sure upcoming website events have their city, year, and corresponding sub-pipelines configured. Choose an active **Website Enquiries** sub-pipeline as the intake for submissions without an unambiguous event and pipeline match. The import leaves leads unassigned in the first stage. The team can find them in **Leads → List** using **Source → Website Form** and assign them from there.
+
+1. Deploy the website's `/api/integrations/crm-leads` route with a random server-only `WEBSITE_LEADS_FEED_TOKEN`. Generate one with `openssl rand -hex 32`.
+2. Run `python manage.py migrate` on the CRM. Set the following in its `backend/.env`.
+
+   | Setting | Value |
+   |---|---|
+   | `WEBSITE_LEADS_FEED_URL` | The full HTTPS feed URL, typically `https://lextalkworld.in/api/integrations/crm-leads` |
+   | `WEBSITE_LEADS_FEED_TOKEN` | The same server-only token as the website |
+   | `WEBSITE_LEADS_SYNC_FROM` | The earliest submission to import as an ISO 8601 timestamp with an offset. Use the go-live time for new leads only, or an earlier time to include existing website submissions. |
+   | `WEBSITE_LEADS_INTAKE_PIPELINE_ID` | Numeric ID of the active intake sub-pipeline |
+3. Run `python manage.py sync_website_leads` once and check for the new leads in the CRM. On the CRM VM, enable the timer from the repository root.
+
+   ```bash
+   sudo install -m 0644 deploy/nexcrm-website-leads.{service,timer} /etc/systemd/system/
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now nexcrm-website-leads.timer
+   sudo systemctl start nexcrm-website-leads.service
+   journalctl -u nexcrm-website-leads.service -n 50
+   ```
+
+   The service uses the CRM VM's app path and account. Adjust the unit for other installations.
+
+The timer checks about every two minutes. Failed sources resume from their last completed scan. Each website submission ID is imported once, and CRM notes retain the original form, submitted time, and reference. Imports don't trigger initial CRM email rules. The normal CRM rules still apply to later status changes. Plan historical imports around any leads the team already copied manually, since those records have no website submission ID.
+
 ## Common gotchas
 
 - **Neon DNS**: some Indian ISPs (Jio observed) refuse `*.neon.tech` lookups. Fix in `CLAUDE.md` §9.

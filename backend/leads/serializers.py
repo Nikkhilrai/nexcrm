@@ -289,6 +289,7 @@ class LeadDetailSerializer(serializers.ModelSerializer):
         instance = Lead(**validated_data)
         instance.created_by = actor
         instance._status_changed_by = actor
+        instance._suppress_initial_email = self.context.get("suppress_initial_email", False)
         instance.save()
         _ensure_contact_for_lead(instance, actor)
         return instance

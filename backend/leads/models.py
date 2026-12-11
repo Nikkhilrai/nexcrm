@@ -179,6 +179,18 @@ class Lead(models.Model):
         return f"{self.full_name} ({self.phone}) — {self.event_interest.city}"
 
 
+class WebsiteLeadSubmission(models.Model):
+    """Remember each imported website submission, even if its CRM lead is deleted."""
+
+    source_key = models.CharField(max_length=200, primary_key=True)
+    lead = models.OneToOneField(Lead, null=True, on_delete=models.SET_NULL)
+
+
+class WebsiteLeadCheckpoint(models.Model):
+    source = models.CharField(max_length=40, primary_key=True)
+    scanned_until = models.DateTimeField()
+
+
 class PackageTier(models.Model):
     """A purchasable tier within a sub-pipeline (e.g. Platinum sponsor, VIP delegate).
 

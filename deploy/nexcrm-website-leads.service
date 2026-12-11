@@ -1,0 +1,10 @@
+[Unit]
+Description=Import LexTalk World website leads into NexCRM
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=nikhilrai
+WorkingDirectory=/home/nikhilrai/nexcrm/backend
+ExecStart=/home/nikhilrai/nexcrm/backend/.venv/bin/python manage.py sync_website_leads
